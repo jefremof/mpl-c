@@ -260,6 +260,8 @@ Processor: [{
 
   usedFloatBuiltins: FALSE dynamic;
 
+  dependenciesTable: String String Array HashTable;
+
   INIT: [];
   DIE: [];
 }];

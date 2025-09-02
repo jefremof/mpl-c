@@ -6,6 +6,7 @@
 # By contributing to the repository, contributors acknowledge that ownership of their work transfers to the owner.
 
 "Array"     use
+"HashTable" use
 "Owner"     use
 "String"    use
 "algorithm" use
@@ -2024,6 +2025,18 @@ tryFindInPath: [
         FindInPathResult.COMPILED_FILE [
           fileBlock: findResult.block;
           file: fileBlock.file;
+
+          dependent: @processor.@positions.last.file.name;
+
+          fr: dependent @processor.@dependenciesTable.find;
+          currentEntry: fr.success [
+              fr.value toArray
+              dependent toString @processor.@dependenciesTable.erase
+          ] [
+              String Array
+          ] if;
+          @currentEntry [file.name =] any ~ [file.name toString @currentEntry.append] when
+          dependent toString currentEntry @processor.@dependenciesTable.insert
 
           block.exportDepth 0 = [
             topNode: @block.topNode;

@@ -31,6 +31,7 @@
 "processSubNodes" use
 "processor"       use
 "variable"        use
+"metaInfo"        use
 
 debugMemory [
   "memory.getMemoryMetrics" use
@@ -86,6 +87,7 @@ debugMemory [
 ] "addFileNameToProcessor" exportFunction
 
 {
+  metaInfoStorage: MetaInfoStorage Ref;
   program: String Ref;
   result: String Ref;
   unitId: 0;
@@ -93,6 +95,7 @@ debugMemory [
   nameManager: NameInfoEntry NameManager Ref;
   multiParserResult: MultiParserResult Ref;
 } () {} [
+  metaInfoStorage:;
   program:;
   result:;
   unitId: new;
@@ -556,7 +559,49 @@ debugMemory [
       ] if
     ] times
   ] [
+
+    fileIdToName: Int32 String HashTable;
+    @processor.@files [
+      file:;
+      name: file.get.@name;
+      fileId: file.get.fileId;
+      fileId name @fileIdToName.insert
+    ] each
+
+
+
+    @multiParserResult.roots [
+      rootIndex:;
+      rootNodes: rootIndex @multiParserResult.memory.at;
+      rootNodes.nodes [
+        node:; node.data.getTag AstNodeType.Label = [
+          varFileId: node.positionInfo.fileId;
+          fr: varFileId @fileIdToName.find;
+          fr.success [
+            varName: AstNodeType.Label node.data.get.name;
+            declaration: GlobalDeclaration;
+            fr.value @declaration.@file set
+            node.positionInfo.line @declaration.@line set
+            node.positionInfo.column @declaration.@column set
+            fr2: varName @metaInfoStorage.@globals.find;
+            fr2.success [
+              oldArray: fr2.value toArray;
+              varName @metaInfoStorage.@globals.erase
+              declaration @oldArray.append
+              varName toString oldArray @metaInfoStorage.@globals.insert
+            ] [
+              newArray: GlobalDeclaration Array;
+              declaration @newArray.append
+              varName toString newArray @metaInfoStorage.@globals.insert
+            ] if
+          ] when
+          ] when
+      ] each
+    ] each
+
+
     @processor.@result.@program @program set
+    @processor.@dependenciesTable @metaInfoStorage.@dependenciesTable set
   ] if
 ] "process" exportFunction
 

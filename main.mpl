@@ -22,6 +22,7 @@
 "pathUtils"     use
 "processor"     use
 "processorImpl" use
+"metaInfo" use
 
 debugMemory [
   "memory.getMemoryMetrics" use
@@ -183,11 +184,13 @@ checkedSaveString: [
     OPT_TRIPLE:                    [13 dynamic];
     OPT_DATA_LAYOUT:               [14 dynamic];
     OPT_HIDE_PREFIX:               [15 dynamic];
+    OPT_META_INFO:                 [16 dynamic];
 
     nextOption: OPT_ANY;
 
     options: ProcessorOptions;
     hasVersion: FALSE dynamic;
+    metaInfo: FALSE dynamic;
     definitions: String;
     outputFileName: "mpl.ll" toString;
 
@@ -254,6 +257,7 @@ checkedSaveString: [
                   "-statlit"                   [TRUE                          @options.!staticLiterals]
                   "-triple"                    [OPT_TRIPLE                    !nextOption]
                   "-version"                   [TRUE                          !hasVersion]
+                  "-meta-info"                 [TRUE                          !metaInfo]
                   [
                     splittedOption.chars.size 0 > [0 splittedOption.chars.at "-" =] && [
                       "Invalid argument: " print option print LF print
@@ -438,7 +442,19 @@ checkedSaveString: [
 
             result: String;
             program: String;
-            @multiParserResult @nameManager options 0 @result @program process
+            metaInfoStorage: MetaInfoStorage;
+            
+            @multiParserResult @nameManager options 0 @result @program @metaInfoStorage process
+
+            metaInfo [
+                metaFileName: (outputFileName ".meta.json") assembleString;
+                metaFileName metaInfoStorage serializeMetaInfo checkedSaveString [
+                  ("program meta info written to " metaFileName) addLog
+                ] [
+                  ("failed to save meta info" LF) printList
+                  FALSE @success set
+                ] if
+              ] when
             result.size 0 = [
               outputFileName program checkedSaveString [
                 ("program written to " outputFileName) addLog
